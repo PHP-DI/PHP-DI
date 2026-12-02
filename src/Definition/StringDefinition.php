@@ -67,7 +67,7 @@ class StringDefinition implements Definition, SelfResolvingDefinition
         string $expression,
         ContainerInterface $container,
     ) : string {
-        $callback = function (array $matches) use ($entryName, $container) {
+        $callback = static function (array $matches) use ($entryName, $container) {
             /** @psalm-suppress InvalidCatch */
             try {
                 return $container->get($matches[1]);

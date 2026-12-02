@@ -50,7 +50,7 @@ class SourceChain implements DefinitionSource, MutableDefinitionSource
 
     public function getDefinitions() : array
     {
-        $allDefinitions = array_merge(...array_map(fn ($source) => $source->getDefinitions(), $this->sources));
+        $allDefinitions = array_merge(...array_map(static fn ($source) => $source->getDefinitions(), $this->sources));
 
         /** @var string[] $allNames */
         $allNames = array_keys($allDefinitions);
@@ -69,7 +69,7 @@ class SourceChain implements DefinitionSource, MutableDefinitionSource
         $this->mutableSource->addDefinition($definition);
     }
 
-    private function resolveExtendedDefinition(ExtendsPreviousDefinition $definition, int $currentIndex)
+    private function resolveExtendedDefinition(ExtendsPreviousDefinition $definition, int $currentIndex) : void
     {
         // Look in the next sources only (else infinite recursion, and we can only extend
         // entries defined in the previous definition files - a previous == next here because
