@@ -154,7 +154,9 @@ class ObjectCreator implements DefinitionResolver
             $methodReflection = new \ReflectionMethod($object, $methodInjection->getMethodName());
             $args = $this->parameterResolver->resolveParameters($methodInjection, $methodReflection);
 
-            $methodReflection->invokeArgs($object, $args);
+            // Static methods must be invoked without an object
+            // (passing one is deprecated as of PHP 8.6 and was always ignored)
+            $methodReflection->invokeArgs($methodReflection->isStatic() ? null : $object, $args);
         }
     }
 

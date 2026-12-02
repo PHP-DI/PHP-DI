@@ -110,7 +110,7 @@ class ContainerBuilder
             $autowiring = new NoAutowiring;
         }
 
-        $sources = array_map(function ($definitions) use ($autowiring) {
+        $sources = array_map(static function ($definitions) use ($autowiring) {
             if (is_string($definitions)) {
                 // File
                 return new DefinitionFile($definitions, $autowiring);

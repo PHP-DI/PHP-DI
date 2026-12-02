@@ -130,7 +130,7 @@ class ObjectDefinition implements Definition
     {
         // Return array leafs
         $injections = [];
-        array_walk_recursive($this->methodInjections, function ($injection) use (&$injections) {
+        array_walk_recursive($this->methodInjections, static function ($injection) use (&$injections) {
             $injections[] = $injection;
         });
 
@@ -186,14 +186,14 @@ class ObjectDefinition implements Definition
 
     public function replaceNestedDefinitions(callable $replacer) : void
     {
-        array_walk($this->propertyInjections, function (PropertyInjection $propertyInjection) use ($replacer) {
+        array_walk($this->propertyInjections, static function (PropertyInjection $propertyInjection) use ($replacer) {
             $propertyInjection->replaceNestedDefinition($replacer);
         });
 
         $this->constructorInjection?->replaceNestedDefinitions($replacer);
 
-        array_walk($this->methodInjections, function ($injectionArray) use ($replacer) {
-            array_walk($injectionArray, function (MethodInjection $methodInjection) use ($replacer) {
+        array_walk($this->methodInjections, static function ($injectionArray) use ($replacer) {
+            array_walk($injectionArray, static function (MethodInjection $methodInjection) use ($replacer) {
                 $methodInjection->replaceNestedDefinitions($replacer);
             });
         });

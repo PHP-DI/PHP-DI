@@ -42,7 +42,7 @@ class ProxyFactory implements ProxyFactoryInterface
     {
         return $this->proxyManager()->createProxy(
             $className,
-            function (& $wrappedObject, $proxy, $method, $params, & $initializer) use ($createFunction) {
+            static function (& $wrappedObject, $proxy, $method, $params, & $initializer) use ($createFunction) {
                 $wrappedObject = $createFunction();
                 $initializer = null; // turning off further lazy initialization
 
@@ -61,7 +61,7 @@ class ProxyFactory implements ProxyFactoryInterface
         // If proxy classes a written to file then we pre-generate the class
         // If they are not written to file then there is no point to do this
         if ($this->proxyDirectory) {
-            $this->createProxy($className, function () {});
+            $this->createProxy($className, static function () {});
         }
     }
 
