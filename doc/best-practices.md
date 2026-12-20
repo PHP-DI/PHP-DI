@@ -26,27 +26,38 @@ Here are some basic rules to follow:
 
 ## Writing controllers
 
-Using dependency injection in controllers is usually where it is the most painful.
+Controllers can use constructor injection just like services. Avoid injecting the container itself and
+calling `$container->get(...)`: that hides what the controller depends on and couples it to the container.
 
-If we take Symfony 2 as an example (but this generally applies to every framework), here are your options:
-
-- inject the container in the controllers, and call `$container->get(...)`
-
-This is bad, see the rule n°1.
-
-- inject dependencies in the constructor ([controller as a service in Symfony](http://symfony.com/doc/current/cookbook/controller/service.html))
-
-This is painful when you have more than 5 dependencies, and your constructor is
-[15 lines of boilerplate code](http://www.whitewashing.de/2013/06/27/extending_symfony2__controller_utilities.html)
-
-- **inject dependencies in properties**
-
-This is the solution we recommend.
-
-Example:
+PHP 8 constructor property promotion declares and assigns each property directly in the constructor.
+For example:
 
 ```php
+use Symfony\Component\Form\FormFactoryInterface;
 
+class UserController
+{
+    public function __construct(private FormFactoryInterface $formFactory)
+    {
+    }
+
+    public function createForm($type, $data, $options)
+    {
+        return $this->formFactory->create($type, $data, $options);
+    }
+}
+```
+
+This keeps dependencies explicit and lets you instantiate the controller without a container. When
+autowiring an interface, configure which implementation PHP-DI should inject (see the example
+under [Writing services](#writing-services)).
+
+If a thin, framework-specific controller is always created by PHP-DI, **property injection**
+with an attribute is another option:
+
+```php
+use DI\Attribute\Inject;
+use Symfony\Component\Form\FormFactoryInterface;
 
 class UserController
 {
@@ -55,34 +66,15 @@ class UserController
 
     public function createForm($type, $data, $options)
     {
-        // $this->formFactory->...
+        return $this->formFactory->create($type, $data, $options);
     }
 }
 ```
 
-As you can see, this solution requires very little code, is simple to understand and benefits from IDE support
-(autocompletion, refactoring, …).
-
-Property injection is generally frowned upon, and for good reasons:
-
-- injecting in a private property breaks encapsulation
-- it is not an explicit dependency: there is no contract saying your class need the property to be set to work
-- if you use PHP-DI's attributes to mark the dependency to be injected, your class is dependent on the container (see the 2nd rule above)
-
-BUT
-
-if you follow general best practices on how to write your application, your controllers
-will not contain business logic (only routing calls to the models and binding returned values to view).
-
-So:
-
-- you will not unit-test it (that doesn’t mean you won’t write functional tests on the interface though)
-- you will not need to reuse it elsewhere
-- if you change the framework, you may have to rewrite it (or parts of it) anyway
-(because most dependencies like Request, Response, templating system, etc. will have changed)
-
-This solution offers many benefits for no major drawback, so
-**we recommend using attributes in controllers**.
+Enable [attribute support](attributes.md) in PHP-DI to use this option. Unlike a constructor
+parameter, the property is not part of the contract for creating the controller: instantiating it
+directly won't initialize it. The attribute also couples the controller to PHP-DI. Keep business
+logic in services so it can be tested and reused independently of the framework and container.
 
 
 ## Writing services
@@ -95,23 +87,20 @@ Instead, we recommend using **constructor injection and autowiring**:
 ```php
 class OrderService implements OrderServiceInterface
 {
-    private $paymentService;
-
-    public function __construct(PaymentServiceInterface $paymentService)
+    public function __construct(private PaymentServiceInterface $paymentService)
     {
-        $this->paymentService = $paymentService;
     }
 
     public function processOrder($order)
     {
-        $this->paymentService->...
+        return $this->paymentService->charge($order);
     }
 }
 ```
 
 By using autowiring (enabled by default), you save yourself binding every parameter
-of the constructor in the configuration. PHP-DI will guess which object it needs to inject by checking
-the types of your parameters.
+of the constructor in the configuration. PHP-DI resolves constructor parameters by their types,
+whether the properties are promoted or assigned explicitly.
 
 In some cases, autowiring will not be enough because some parameter will be a scalar (string, int, …).
 At that point, you will need to define explicitly what to inject in that scalar parameter, and for this you can either:
