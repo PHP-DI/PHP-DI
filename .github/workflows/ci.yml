@@ -14,11 +14,14 @@ jobs:
         timeout-minutes: 15
         strategy:
             matrix:
-                php: [ '8.0', '8.1', '8.2', '8.3', '8.4', '8.5' ]
+                php: [ '8.0', '8.1', '8.2', '8.3', '8.4', '8.5', '8.6' ]
                 dependency-version: [ '' ]
                 include:
                     -   php: '8.0'
                         dependency-version: '--prefer-lowest'
+                    # Some dev tools (e.g. vimeo/psalm) do not declare PHP 8.6 support yet
+                    -   php: '8.6'
+                        composer-flags: '--ignore-platform-req=php+'
         steps:
             -   name: Checkout
                 uses: actions/checkout@v4
@@ -38,7 +41,7 @@ jobs:
                     key: php-${{ matrix.php }}-composer-locked-${{ hashFiles('composer.lock') }}
                     restore-keys: php-${{ matrix.php }}-composer-locked-
             -   name: Install PHP dependencies
-                run: composer update ${{ matrix.dependency-version }} --prefer-dist --no-interaction --no-progress
+                run: composer update ${{ matrix.dependency-version }} ${{ matrix.composer-flags }} --prefer-dist --no-interaction --no-progress
             -   name: PHPUnit
                 run: vendor/bin/phpunit
 
@@ -73,7 +76,7 @@ jobs:
             -   name: Setup PHP
                 uses: shivammathur/setup-php@v2
                 with:
-                    php-version: 8.4
+                    php-version: 8.5
                     tools: composer:v2
                     coverage: none
             -   name: Cache Composer dependencies

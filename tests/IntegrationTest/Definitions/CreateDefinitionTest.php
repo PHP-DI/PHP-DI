@@ -15,6 +15,7 @@ use DI\Test\IntegrationTest\Definitions\CreateDefinitionTest\PropertyInjection;
 use DI\Test\IntegrationTest\Definitions\ObjectDefinition\Class1;
 use DI\Test\IntegrationTest\Definitions\ObjectDefinition\Class2;
 use DI\Test\IntegrationTest\Definitions\ObjectDefinition\Class3;
+use DI\Test\IntegrationTest\Definitions\ObjectDefinition\ClassWithStaticMethod;
 use ProxyManager\Proxy\LazyLoadingInterface;
 use function DI\create;
 use function DI\get;
@@ -241,6 +242,40 @@ class CreateDefinitionTest extends BaseContainerTest
 
         $class = $container->get(Class1::class);
         $this->assertEquals(2, $class->count);
+    }
+
+    /**
+     * @dataProvider provideContainer
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideContainer')]
+    public function test_method_injection_on_static_method(ContainerBuilder $builder)
+    {
+        ClassWithStaticMethod::$staticItems = [];
+
+        $builder->useAutowiring(false);
+        $builder->addDefinitions([
+            ClassWithStaticMethod::class => create()
+                ->method('addStatic', 'static')
+                ->method('add', 'instance'),
+        ]);
+        $container = $builder->build();
+
+        // Invoking a static method with an object is deprecated as of PHP 8.6
+        $deprecations = [];
+        set_error_handler(function (int $errno, string $errstr) use (&$deprecations) {
+            $deprecations[] = $errstr;
+
+            return true;
+        }, E_DEPRECATED | E_USER_DEPRECATED);
+        try {
+            $object = $container->get(ClassWithStaticMethod::class);
+        } finally {
+            restore_error_handler();
+        }
+
+        self::assertSame([], $deprecations);
+        self::assertSame(['static'], ClassWithStaticMethod::$staticItems);
+        self::assertSame(['instance'], $object->items);
     }
 
     /**
