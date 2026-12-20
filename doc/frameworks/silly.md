@@ -7,4 +7,4 @@ current_menu: silly
 
 [Silly](https://github.com/mnapoli/silly) is a micro-framework made for writing CLI applications.
 
-A "PHP-DI Edition" of Silly exist, read about it [in Silly's official documentation](https://github.com/mnapoli/silly/blob/master/docs/php-di.md).
+A "PHP-DI Edition" of Silly exist, read about it <a href="https://github.com/mnapoli/silly/blob/master/docs/php-di.md">in Silly's official documentation</a>.
