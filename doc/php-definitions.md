@@ -439,6 +439,21 @@ return [
 ];
 ```
 
+If a nested array only contains configuration data, you can store the whole array as a single value with `DI\value()`:
+
+```php
+return [
+    'mail' => DI\value([
+        'smtp' => [
+            'host' => 'smtp.example.com',
+            'port' => 587,
+        ],
+    ]),
+];
+```
+
+`$container->get('mail')['smtp']['port']` returns `587`. When you compile the container, PHP-DI writes the nested array directly into the compiled entry. Use a regular array like `log.handlers` above when PHP-DI needs to resolve entries inside it.
+
 Arrays have additional features if you have multiple definition files: read the [definition overriding](definition-overriding.md) documentation.
 
 ### Wildcards
