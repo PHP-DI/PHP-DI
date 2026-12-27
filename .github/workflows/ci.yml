@@ -40,6 +40,11 @@ jobs:
                     path: ~/.composer/cache
                     key: php-${{ matrix.php }}-composer-locked-${{ hashFiles('composer.lock') }}
                     restore-keys: php-${{ matrix.php }}-composer-locked-
+            # All laravel/serializable-closure releases for PHP 8.0 are affected by this advisory,
+            # Composer refuses to install them unless it is ignored
+            -   name: Allow installing serializable-closure on PHP 8.0
+                if: matrix.php == '8.0'
+                run: composer config --json audit.ignore '["GHSA-m597-c24f-qfh7"]'
             -   name: Install PHP dependencies
                 run: composer update ${{ matrix.dependency-version }} ${{ matrix.composer-flags }} --prefer-dist --no-interaction --no-progress
             -   name: PHPUnit
