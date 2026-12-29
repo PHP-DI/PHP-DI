@@ -19,6 +19,24 @@ class CompiledContainerTest extends BaseContainerTest
 {
     /** @test */
     #[\PHPUnit\Framework\Attributes\Test]
+    public function nested_definitions_do_not_shadow_container_entries()
+    {
+        $config = ['child' => ['value' => 1]];
+        $definitions = ['subEntry1' => 'user value', 'config' => $config];
+
+        foreach ([$definitions, array_reverse($definitions)] as $entries) {
+            $builder = new ContainerBuilder;
+            $builder->enableCompilation(self::COMPILATION_DIR, self::generateCompiledClassName());
+            $builder->addDefinitions($entries);
+            $container = $builder->build();
+
+            self::assertSame('user value', $container->get('subEntry1'));
+            self::assertSame($config, $container->get('config'));
+        }
+    }
+
+    /** @test */
+    #[\PHPUnit\Framework\Attributes\Test]
     public function the_same_container_can_be_recreated_multiple_times()
     {
         $builder = new ContainerBuilder;
