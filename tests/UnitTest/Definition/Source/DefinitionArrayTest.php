@@ -259,6 +259,21 @@ class DefinitionArrayTest extends TestCase
     }
 
     /**
+     * The wildcard pattern should match the whole entry name, not just a prefix of it.
+     */
+    public function testWildcardShouldNotMatchSuffixAfterThePattern()
+    {
+        $source = new DefinitionArray([
+            'My\*Interface' => \DI\create('My\*'),
+            '*Interface' => \DI\create('GlobalImplementation'),
+        ]);
+        $this->assertNotNull($source->getDefinition('My\FooInterface'));
+        $this->assertNull($source->getDefinition('My\FooInterfaceBar'));
+        $this->assertNull($source->getDefinition('My\FooInterface\Bar'));
+        $this->assertNull($source->getDefinition('FooInterfaceExtra'));
+    }
+
+    /**
      * @see https://github.com/PHP-DI/PHP-DI/issues/379
      */
     public function testWildcardStringsAreEscaped()
