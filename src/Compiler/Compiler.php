@@ -46,13 +46,7 @@ class Compiler
      */
     private \ArrayIterator $entriesToCompile;
 
-    /**
-     * Progressive counter for definitions.
-     *
-     * Each key in $entriesToCompile is defined as 'SubEntry' + counter
-     * and each definition has always the same key in the CompiledContainer
-     * if PHP-DI configuration does not change.
-     */
+    /** Generates internal names for nested definitions. */
     private int $subEntryCounter = 0;
 
     /**
@@ -138,12 +132,10 @@ class Compiler
                 continue;
             }
             try {
-                $this->compileDefinition($entryName, $definition);
+                // Nested definitions are called directly and must not be exposed as container entries.
+                $this->entryToMethodMapping[$entryName] = $this->compileDefinition($entryName, $definition);
             } catch (InvalidDefinition $e) {
-                if ($silenceErrors) {
-                    // forget the entry
-                    unset($this->entryToMethodMapping[$entryName]);
-                } else {
+                if (!$silenceErrors) {
                     throw $e;
                 }
             }
@@ -199,7 +191,6 @@ class Compiler
     {
         // Generate a unique method name
         $methodName = 'get' . (++$this->methodMappingCounter);
-        $this->entryToMethodMapping[$entryName] = $methodName;
 
         switch (true) {
             case $definition instanceof ValueDefinition:
