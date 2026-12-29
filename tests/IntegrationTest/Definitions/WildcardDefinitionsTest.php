@@ -102,6 +102,24 @@ class WildcardDefinitionsTest extends BaseContainerTest
      * @dataProvider provideContainer
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('provideContainer')]
+    public function test_wildcard_with_named_constructor_parameter(ContainerBuilder $builder)
+    {
+        $dependency = new Implementation1;
+        $builder->addDefinitions([
+            'DI\Test\IntegrationTest\*\Interface*' => \DI\autowire('DI\Test\IntegrationTest\*\Implementation*')
+                ->constructorParameter('dependency', $dependency),
+        ]);
+
+        $object = $builder->build()->get(Interface2::class);
+
+        $this->assertInstanceOf(Implementation2::class, $object);
+        $this->assertSame($dependency, $object->dependency);
+    }
+
+    /**
+     * @dataProvider provideContainer
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideContainer')]
     public function test_wildcards_as_dependency(ContainerBuilder $builder)
     {
         $builder->useAttributes(true);
