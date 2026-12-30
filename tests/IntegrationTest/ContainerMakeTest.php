@@ -30,6 +30,33 @@ class ContainerMakeTest extends BaseContainerTest
     }
 
     /**
+     * A raw value set with set() replaces the definition of the same name,
+     * so make() must return it instead of resolving the old definition.
+     *
+     * @dataProvider provideContainer
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('provideContainer')]
+    public function testSetRawValueOverridesDefinitionForMake(ContainerBuilder $builder)
+    {
+        $builder->addDefinitions([
+            'foo' => \DI\factory(function () {
+                return 'old';
+            }),
+        ]);
+        $container = $builder->build();
+        $this->assertSame('old', $container->get('foo'));
+
+        $container->set('foo', 'new');
+        $this->assertSame('new', $container->get('foo'));
+        $this->assertSame('new', $container->make('foo'));
+        $this->assertSame("Value ('new')", $container->debugEntry('foo'));
+
+        $dummy = new stdClass();
+        $container->set('stdClass', $dummy);
+        $this->assertSame($dummy, $container->make('stdClass'));
+    }
+
+    /**
      * @dataProvider provideContainer
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('provideContainer')]
