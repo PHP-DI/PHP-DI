@@ -45,6 +45,15 @@ class Container implements ContainerInterface, FactoryInterface, InvokerInterfac
      */
     protected array $resolvedEntries = [];
 
+    /**
+     * Names of entries set to a raw value with set(). Those values win over
+     * any definition of the same name, including in make(), unlike entries
+     * that were merely resolved by get().
+     *
+     * @var array<string, true>
+     */
+    private array $setEntries = [];
+
     private MutableDefinitionSource $definitionSource;
 
     private DefinitionResolver $definitionResolver;
@@ -177,6 +186,10 @@ class Container implements ContainerInterface, FactoryInterface, InvokerInterfac
      */
     public function make(string $name, array $parameters = []) : mixed
     {
+        if (array_key_exists($name, $this->setEntries)) {
+            return $this->resolvedEntries[$name];
+        }
+
         $definition = $this->getDefinition($name);
         if (! $definition) {
             // If the entry is already resolved we return it
@@ -267,11 +280,13 @@ class Container implements ContainerInterface, FactoryInterface, InvokerInterfac
 
         if ($value instanceof ValueDefinition) {
             $this->resolvedEntries[$name] = $value->getValue();
+            $this->setEntries[$name] = true;
         } elseif ($value instanceof Definition) {
             $value->setName($name);
             $this->setDefinition($name, $value);
         } else {
             $this->resolvedEntries[$name] = $value;
+            $this->setEntries[$name] = true;
         }
     }
 
@@ -301,6 +316,10 @@ class Container implements ContainerInterface, FactoryInterface, InvokerInterfac
      */
     public function debugEntry(string $name) : string
     {
+        if (array_key_exists($name, $this->setEntries)) {
+            return $this->getEntryType($this->resolvedEntries[$name]);
+        }
+
         $definition = $this->definitionSource->getDefinition($name);
         if ($definition instanceof Definition) {
             return (string) $definition;
@@ -371,6 +390,7 @@ class Container implements ContainerInterface, FactoryInterface, InvokerInterfac
         if (array_key_exists($name, $this->resolvedEntries)) {
             unset($this->resolvedEntries[$name]);
         }
+        unset($this->setEntries[$name]);
         $this->fetchedDefinitions = []; // Completely clear this local cache
 
         $this->definitionSource->addDefinition($definition);
