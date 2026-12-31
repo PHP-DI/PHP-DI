@@ -13,6 +13,17 @@ use PHPUnit\Framework\TestCase;
 #[\PHPUnit\Framework\Attributes\CoversClass(\DI\Definition\Helper\CreateDefinitionHelper::class)]
 class CreateDefinitionHelperTest extends TestCase
 {
+    public function test_wildcard_matches_do_not_change_the_original_helper_or_each_other()
+    {
+        $helper = new CreateDefinitionHelper('App\\*Service');
+        $first = $helper->withWildcards(['Order']);
+        $second = $helper->withWildcards(['User']);
+
+        $this->assertSame('App\\OrderService', $first->getDefinition('order')->getClassName());
+        $this->assertSame('App\\UserService', $second->getDefinition('user')->getClassName());
+        $this->assertSame('App\\*Service', $helper->getDefinition('original')->getClassName());
+    }
+
     public function test_default_config()
     {
         $helper = new CreateDefinitionHelper();
