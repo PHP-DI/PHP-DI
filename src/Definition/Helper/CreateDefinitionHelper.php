@@ -20,6 +20,8 @@ class CreateDefinitionHelper implements DefinitionHelper
 
     private ?string $className;
 
+    private array $wildcardReplacements = [];
+
     private ?bool $lazy = null;
 
     /**
@@ -119,11 +121,28 @@ class CreateDefinitionHelper implements DefinitionHelper
         return $this;
     }
 
+    /**
+     * @internal The same helper can match several different entries.
+     * @param string[] $replacements
+     */
+    public function withWildcards(array $replacements) : self
+    {
+        $helper = clone $this;
+        $helper->wildcardReplacements = $replacements;
+
+        return $helper;
+    }
+
     public function getDefinition(string $entryName) : ObjectDefinition
     {
         $class = $this::DEFINITION_CLASS;
         /** @var ObjectDefinition $definition */
         $definition = new $class($entryName, $this->className);
+
+        // Named parameters are resolved by reflecting on the concrete class.
+        if ($this->wildcardReplacements) {
+            $definition->replaceWildcards($this->wildcardReplacements);
+        }
 
         if ($this->lazy !== null) {
             $definition->setLazy($this->lazy);

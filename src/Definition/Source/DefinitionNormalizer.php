@@ -10,6 +10,7 @@ use DI\Definition\DecoratorDefinition;
 use DI\Definition\Definition;
 use DI\Definition\Exception\InvalidDefinition;
 use DI\Definition\FactoryDefinition;
+use DI\Definition\Helper\CreateDefinitionHelper;
 use DI\Definition\Helper\DefinitionHelper;
 use DI\Definition\ObjectDefinition;
 use DI\Definition\ValueDefinition;
@@ -39,6 +40,11 @@ class DefinitionNormalizer
      */
     public function normalizeRootDefinition(mixed $definition, string $name, ?array $wildcardsReplacements = null) : Definition
     {
+        if ($wildcardsReplacements && $definition instanceof CreateDefinitionHelper) {
+            $definition = $definition->withWildcards($wildcardsReplacements);
+            $wildcardsReplacements = null;
+        }
+
         if ($definition instanceof DefinitionHelper) {
             $definition = $definition->getDefinition($name);
         } elseif (is_array($definition)) {
